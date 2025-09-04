@@ -36,23 +36,30 @@ def main():
 
     n_lin = 50 * args.res
     N = n_lin * n_lin
-    L_box = 1.0
-    m_tot = 1.0
+    boxsize = 1.0
+    gamma = 5.0 / 3.0
+    courant_fac = 0.4
+    rho0 = gamma**2 / (4.0 * jnp.pi)
+    Pgas0 = gamma / (4.0 * jnp.pi)
+    m_tot = rho0 * boxsize**2
     h = jnp.sqrt(2.0) / n_lin
     m = m_tot / N
     t = 0.0
-    t_end = 1.0 / jnp.sqrt(3.0)
-    dt = 0.3 * h
+    t_end = 0.5
+    dt = courant_fac * h
 
     # Initial conditions (grid)
     t = 0.0
-    dx = L_box / n_lin
-    x_lin = jnp.linspace(0.5 * dx, L_box - 0.5 * dx, n_lin)
+    dx = boxsize / n_lin
+    x_lin = jnp.linspace(0.5 * dx, boxsize - 0.5 * dx, n_lin)
     X, Y = jnp.meshgrid(x_lin, x_lin, indexing="ij")
     pos = jnp.stack([X.flatten(), Y.flatten()], axis=-1)
-    vx = 0.5 * jnp.sin(2.0 * jnp.pi * Y)
-    vy = 0.1 * jnp.sin(4.0 * jnp.pi * X) * jnp.cos(2.0 * jnp.pi * Y) ** 2
+    vx = -jnp.sin(2.0 * jnp.pi * Y)
+    vy = jnp.sin(2.0 * jnp.pi * X)
     vel = jnp.stack([vx.flatten(), vy.flatten()], axis=-1)
+
+    # magnetic field IC
+    # Az = np.cos(4 * np.pi * X) / (4 * np.pi * np.sqrt(4 * np.pi)) + np.cos(2 * np.pi * Y) / (2 * np.pi * np.sqrt(4 * np.pi))
 
     # Gaussian kernel (2D)
     def kernel(dx, dy, h):
@@ -76,10 +83,10 @@ def main():
         dx = rix - rjx.T
         dy = riy - rjy.T
         # periodic domain
-        dx = jnp.where(dx <= -0.5 * L_box, dx + L_box, dx)
-        dy = jnp.where(dy <= -0.5 * L_box, dy + L_box, dy)
-        dx = jnp.where(dx > 0.5 * L_box, dx - L_box, dx)
-        dy = jnp.where(dy > 0.5 * L_box, dy - L_box, dy)
+        dx = jnp.where(dx <= -0.5 * boxsize, dx + boxsize, dx)
+        dy = jnp.where(dy <= -0.5 * boxsize, dy + boxsize, dy)
+        dx = jnp.where(dx > 0.5 * boxsize, dx - boxsize, dx)
+        dy = jnp.where(dy > 0.5 * boxsize, dy - boxsize, dy)
         return dx, dy
 
     def get_density(dx, dy, m, h):
@@ -102,6 +109,7 @@ def main():
         cmap.set_bad("LightGray")
 
     while t < t_end:
+        # TODO: adaptive timestep
         dt = 0.3 * h
 
         # (1/2) kick
@@ -112,7 +120,7 @@ def main():
 
         # drift
         pos = pos + vel * dt
-        pos = jnp.mod(pos, L_box)
+        pos = jnp.mod(pos, boxsize)
 
         # (1/2) kick
         dx_, dy_ = get_pairwise_separations(pos)
@@ -129,7 +137,7 @@ def main():
             plt.cla()
             cval = rho.flatten()
             plt.scatter(pos[:, 0], pos[:, 1], c=cval, cmap=cmap, s=16, alpha=1)
-            plt.clim(0.85, 1.15)
+            plt.clim(0.06, 0.5)
             ax = plt.gca()
             ax.set(xlim=(0, 1), ylim=(0, 1))
             ax.get_xaxis().set_visible(False)
