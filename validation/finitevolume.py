@@ -7,11 +7,6 @@ Philip Mocz 2025, @PMocz
 
 """
 
-R = -1  # right
-L = 1  # left
-aX = 1  # x-axis
-aY = 0  # y-axis
-
 
 def get_conserved(rho, vx, vy, vol):
     Mass = rho * vol
@@ -28,17 +23,17 @@ def get_primitive(Mass, Momx, Momy, vol):
 
 
 def get_gradient(f, dx):
-    f_dx = (np.roll(f, R, axis=aX) - np.roll(f, L, axis=aX)) / (2 * dx)
-    f_dy = (np.roll(f, R, axis=aY) - np.roll(f, L, axis=aY)) / (2 * dx)
+    f_dx = (np.roll(f, -1, axis=0) - np.roll(f, 1, axis=0)) / (2 * dx)
+    f_dy = (np.roll(f, -1, axis=1) - np.roll(f, 1, axis=1)) / (2 * dx)
     return f_dx, f_dy
 
 
 def extrap_to_face(f, f_dx, f_dy, dx):
     f_XL = f - f_dx * dx / 2
-    f_XL = np.roll(f_XL, R, axis=aX)
+    f_XL = np.roll(f_XL, -1, axis=0)
     f_XR = f + f_dx * dx / 2
     f_YL = f - f_dy * dx / 2
-    f_YL = np.roll(f_YL, R, axis=aY)
+    f_YL = np.roll(f_YL, -1, axis=1)
     f_YR = f + f_dy * dx / 2
     return f_XL, f_XR, f_YL, f_YR
 
@@ -46,9 +41,9 @@ def extrap_to_face(f, f_dx, f_dy, dx):
 def apply_fluxes(F, flux_F_X, flux_F_Y, dx, dt):
     # update solution
     F += -dt * dx * flux_F_X
-    F += dt * dx * np.roll(flux_F_X, L, axis=aX)
+    F += dt * dx * np.roll(flux_F_X, 1, axis=0)
     F += -dt * dx * flux_F_Y
-    F += dt * dx * np.roll(flux_F_Y, L, axis=aY)
+    F += dt * dx * np.roll(flux_F_Y, 1, axis=1)
     return F
 
 
@@ -97,7 +92,7 @@ def main():
     dx = Lbox / N
     vol = dx**2
     xlin = np.linspace(0.5 * dx, Lbox - 0.5 * dx, N)
-    X, Y = np.meshgrid(xlin, xlin)
+    X, Y = np.meshgrid(xlin, xlin, indexing="ij")
 
     # Generate Initial Conditions
     gamma = 5.0 / 3.0
@@ -166,11 +161,10 @@ def main():
         # plot in real time
         if plot_this_turn:
             plt.cla()
-            plot_field = 1.0 * rho
-            plt.imshow(plot_field, cmap=cmap)
+            plt.imshow(rho, cmap=cmap)
             plt.clim(0.06, 0.5)
             ax = plt.gca()
-            ax.invert_yaxis()
+            # ax.invert_yaxis()
             ax.get_xaxis().set_visible(False)
             ax.get_yaxis().set_visible(False)
             ax.set_aspect("equal")
