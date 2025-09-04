@@ -102,6 +102,21 @@ def main():
         a = jnp.hstack([ax, ay])
         return a
 
+    def get_grid_separations(X, Y, pos):
+        # pos: N x 2
+        rix = X.reshape((N, 1))
+        riy = Y.reshape((N, 1))
+        rjx = pos[:, 0].reshape((N, 1))
+        rjy = pos[:, 1].reshape((N, 1))
+        dx = rix - rjx.T
+        dy = riy - rjy.T
+        # periodic domain
+        dx = jnp.where(dx <= -0.5 * boxsize, dx + boxsize, dx)
+        dy = jnp.where(dy <= -0.5 * boxsize, dy + boxsize, dy)
+        dx = jnp.where(dx > 0.5 * boxsize, dx - boxsize, dx)
+        dy = jnp.where(dy > 0.5 * boxsize, dy - boxsize, dy)
+        return dx, dy
+
     # Prep figure
     if args.show:
         plt.figure(figsize=(4, 4), dpi=100)
@@ -135,11 +150,14 @@ def main():
         # plot in real time
         if args.show:
             plt.cla()
-            cval = rho.flatten()
-            plt.scatter(pos[:, 0], pos[:, 1], c=cval, cmap=cmap, s=16, alpha=1)
+            # cval = rho.flatten()
+            # plt.scatter(pos[:, 0], pos[:, 1], c=cval, cmap=cmap, s=16, alpha=1)
+            dx_, dy_ = get_grid_separations(X, Y, pos)
+            rho_grid = get_density(dx_, dy_, m, h).reshape((n_lin, n_lin))
+            plt.imshow(rho_grid, cmap=cmap)
             plt.clim(0.06, 0.5)
             ax = plt.gca()
-            ax.set(xlim=(0, 1), ylim=(0, 1))
+            # ax.set(xlim=(0, 1), ylim=(0, 1))
             ax.get_xaxis().set_visible(False)
             ax.get_yaxis().set_visible(False)
             ax.set_aspect("equal")
