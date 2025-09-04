@@ -15,7 +15,7 @@ Flatiron Institute
 
 Example Usage:
 
-python tethys.py --res 1
+python tethys.py --res 2
 python tethys.py --res 1 --show
 
 """
@@ -29,9 +29,6 @@ args = parser.parse_args()
 
 # Enable for double precision
 # jax.config.update("jax_enable_x64", True)
-
-
-
 
 
 def main():
@@ -58,14 +55,14 @@ def main():
     vel = jnp.stack([vx.flatten(), vy.flatten()], axis=-1)
 
     # Gaussian kernel (2D)
-    def W(dx, dy, h):
-        r = jnp.sqrt(dx ** 2 + dy ** 2)
-        w = (1.0 / (h * jnp.sqrt(jnp.pi))) ** 2 * jnp.exp(-(r ** 2) / h ** 2)
+    def kernel(dx, dy, h):
+        r = jnp.sqrt(dx**2 + dy**2)
+        w = (1.0 / (h * jnp.sqrt(jnp.pi))) ** 2 * jnp.exp(-(r**2) / h**2)
         return w
 
-    def gradW(dx, dy, h):
-        r = jnp.sqrt(dx ** 2 + dy ** 2)
-        n = -2.0 * jnp.exp(-(r ** 2) / h ** 2) / h ** 4 / jnp.pi
+    def grad_kernel(dx, dy, h):
+        r = jnp.sqrt(dx**2 + dy**2)
+        n = -2.0 * jnp.exp(-(r**2) / h**2) / h**4 / jnp.pi
         wx = n * dx
         wy = n * dy
         return wx, wy
@@ -86,22 +83,21 @@ def main():
         return dx, dy
 
     def get_density(dx, dy, m, h):
-        rho = m * jnp.sum(W(dx, dy, h), axis=1, keepdims=True)
+        rho = m * jnp.sum(kernel(dx, dy, h), axis=1, keepdims=True)
         return rho
 
     def get_acc(pos, vel, rho, m, h, dx, dy):
-        N = pos.shape[0]
         P = rho
-        dWx, dWy = gradW(dx, dy, h)
+        dWx, dWy = grad_kernel(dx, dy, h)
         # Pressure and viscosity (no viscosity for now)
-        ax = -m * jnp.sum((P / rho ** 2 + P.T / rho.T ** 2) * dWx, axis=1, keepdims=True)
-        ay = -m * jnp.sum((P / rho ** 2 + P.T / rho.T ** 2) * dWy, axis=1, keepdims=True)
+        ax = -m * jnp.sum((P / rho**2 + P.T / rho.T**2) * dWx, axis=1, keepdims=True)
+        ay = -m * jnp.sum((P / rho**2 + P.T / rho.T**2) * dWy, axis=1, keepdims=True)
         a = jnp.hstack([ax, ay])
         return a
 
     # Prep figure
     if args.show:
-        fig = plt.figure(figsize=(4, 4), dpi=100)
+        plt.figure(figsize=(4, 4), dpi=100)
         cmap = plt.cm.bwr
         cmap.set_bad("LightGray")
 
@@ -118,7 +114,7 @@ def main():
         pos = pos + vel * dt
         pos = jnp.mod(pos, L_box)
 
-        # update accelerations
+        # (1/2) kick
         dx_, dy_ = get_pairwise_separations(pos)
         rho = get_density(dx_, dy_, m, h)
         acc = get_acc(pos, vel, rho, m, h, dx_, dy_)
@@ -144,7 +140,7 @@ def main():
     # Save figure
     if args.show:
         plt.savefig("sph.png", dpi=240)
-        plt.show()
+        plt.shokernel()
 
     print("Simulation complete.")
 
