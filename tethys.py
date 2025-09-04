@@ -34,7 +34,7 @@ args = parser.parse_args()
 def main():
     """Main physics simulation: SPH solver in JAX."""
 
-    n_lin = 50 * args.res
+    n_lin = 64 * args.res
     N = n_lin * n_lin
     boxsize = 1.0
     gamma = 5.0 / 3.0
