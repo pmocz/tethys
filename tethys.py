@@ -138,7 +138,6 @@ def main():
             plt.pause(0.001)
 
     # Save figure
-    plt.savefig("sph.png", dpi=240)
     if args.show:
         plt.savefig("sph.png", dpi=240)
         plt.show()
