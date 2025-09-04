@@ -145,8 +145,7 @@ def main():
         # plot in real time
         if args.show:
             plt.cla()
-            # cval = rho.flatten()
-            # plt.scatter(x, y, c=cval, cmap=cmap, s=16, alpha=1)
+            # plt.scatter(x, y, c=rho, cmap=cmap, s=16, alpha=1)
             dx_, dy_ = get_grid_separations(X, Y, x, y)
             rho_grid = get_density(dx_, dy_, m, h).reshape((n_lin, n_lin))
             plt.imshow(rho_grid, cmap=cmap)
