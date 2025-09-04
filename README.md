@@ -68,4 +68,4 @@ python plot_checkpoints.py
 
 Below is an example of a snapshot from a simulation:
 
-![Example output figure](example_output.png)
+![Example output figure](example.png)

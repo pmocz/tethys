@@ -50,8 +50,8 @@ def main():
     x_lin = jnp.linspace(0.5 * dx, L_box - 0.5 * dx, n_lin)
     X, Y = jnp.meshgrid(x_lin, x_lin, indexing="ij")
     pos = jnp.stack([X.flatten(), Y.flatten()], axis=-1)
-    vx = 0.5 * jnp.sin(2 * jnp.pi * Y)
-    vy = 0.1 * jnp.sin(4 * jnp.pi * X) * jnp.cos(2 * jnp.pi * Y) ** 2
+    vx = 0.5 * jnp.sin(2.0 * jnp.pi * Y)
+    vy = 0.1 * jnp.sin(4.0 * jnp.pi * X) * jnp.cos(2.0 * jnp.pi * Y) ** 2
     vel = jnp.stack([vx.flatten(), vy.flatten()], axis=-1)
 
     # Gaussian kernel (2D)
