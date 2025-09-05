@@ -58,6 +58,8 @@ def main():
     y = Y.reshape((N, 1))
     vx = -jnp.sin(2.0 * jnp.pi * y)
     vy = jnp.sin(2.0 * jnp.pi * x)
+    # vx = -jnp.cos(2.0 * jnp.pi * x) * jnp.sin(2.0 * jnp.pi * y)
+    # vy =  jnp.sin(2.0 * jnp.pi * x) * jnp.cos(2.0 * jnp.pi * y)
 
     # magnetic field IC
     # Az = np.cos(4 * np.pi * X) / (4 * np.pi * np.sqrt(4 * np.pi)) + np.cos(2 * np.pi * Y) / (2 * np.pi * np.sqrt(4 * np.pi))
