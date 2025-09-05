@@ -1,7 +1,6 @@
 import jax
 import jax.numpy as jnp
 import orbax.checkpoint as ocp
-import numpy as np
 import matplotlib.pyplot as plt
 import time
 import os
@@ -12,6 +11,8 @@ Tethys: A simple Smoothed Particle Hydrodynamics code in JAX
 
 Philip Mocz (2025), @pmocz
 Flatiron Institute
+
+Solves the compressible Euler equations with an isothermal equation of state (c_sound=1)
 
 Example Usage:
 
@@ -91,7 +92,14 @@ def main():
     def get_acc(x, y, vx, vy, rho, m, h, dx, dy):
         P = rho
         dWx, dWy = grad_kernel(dx, dy, h)
-        # Pressure and viscosity (no viscosity for now)
+        # Pressure and viscosity
+        vdiff_dot_dr = (vx - vx.T) * dx + (vy - vy.T) * dy
+        norm = jnp.sqrt(dx**2 + dy**2)
+        norm = norm + (norm == 0)
+        vdiff_dot_dr /= norm
+        signal_speed = 1.0 + jnp.abs(vdiff_dot_dr)
+        avisc = -0.5 * rho * signal_speed * vdiff_dot_dr * (vdiff_dot_dr < 0)
+        P = P + avisc
         ax = -m * jnp.sum((P / rho**2 + P.T / rho.T**2) * dWx, axis=1, keepdims=True)
         ay = -m * jnp.sum((P / rho**2 + P.T / rho.T**2) * dWy, axis=1, keepdims=True)
         return ax, ay
@@ -114,8 +122,8 @@ def main():
         cmap = plt.cm.bwr
         cmap.set_bad("LightGray")
 
+    time_start = time.time()
     while t < t_end:
-        # TODO: adaptive timestep
         dt = 0.3 * h
 
         # (1/2) kick
@@ -156,6 +164,9 @@ def main():
             ax.get_yaxis().set_visible(False)
             ax.set_aspect("equal")
             plt.pause(0.001)
+
+    time_end = time.time()
+    print("Total runtime: ", time_end - time_start, " seconds")
 
     # Save figure
     if args.show:
